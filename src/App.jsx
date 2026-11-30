@@ -60,6 +60,22 @@ function download(name, text, type = 'application/json') {
   URL.revokeObjectURL(url)
 }
 
+function LoadingScreen() {
+  return (
+    <div className="startup-screen" role="status" aria-live="polite" aria-label="Loading ECG Wavelet Studio">
+      <div className="startup-content">
+        <div className="brand-mark startup-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M2 12h4l2.5-7 4 14 2.5-7H22" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </div>
+        <p className="startup-kicker">ECG SIGNAL LABORATORY</p>
+        <h1>ECG Wavelet Studio</h1>
+        <p className="startup-message">Preparing your signal workspace…</p>
+        <div className="startup-progress" aria-hidden="true"><span /></div>
+      </div>
+    </div>
+  )
+}
+
 export default function App() {
   const [params, setParams] = useState({ wavelet: 'db4', keep: 10, level: 6, bits: 8 })
   const [win, setWin] = useState(DEFAULT_WINDOW)
@@ -71,6 +87,10 @@ export default function App() {
   const [apiError, setApiError] = useState('')
   const [page, setPage] = useState(routeFromHash)
   const [loading, setLoading] = useState(true)
+  const [booting, setBooting] = useState(true)
+  const [installPrompt, setInstallPrompt] = useState(null)
+  const [installHelp, setInstallHelp] = useState(false)
+  const [installed, setInstalled] = useState(() => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true)
   const [show, setShow] = useState({ original: true, reconstructed: true, error: false })
   const [sweeping, setSweeping] = useState(false)
   const sweepRef = useRef(null)
@@ -80,6 +100,35 @@ export default function App() {
     window.addEventListener('hashchange', updatePage)
     return () => window.removeEventListener('hashchange', updatePage)
   }, [])
+
+  useEffect(() => {
+    const onInstallAvailable = (event) => {
+      event.preventDefault()
+      setInstallPrompt(event)
+    }
+    const onInstalled = () => {
+      setInstalled(true)
+      setInstallPrompt(null)
+      setInstallHelp(false)
+    }
+    window.addEventListener('beforeinstallprompt', onInstallAvailable)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onInstallAvailable)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  const installApp = async () => {
+    if (!installPrompt) {
+      setInstallHelp((visible) => !visible)
+      return
+    }
+    await installPrompt.prompt()
+    const choice = await installPrompt.userChoice
+    if (choice.outcome === 'accepted') setInstalled(true)
+    setInstallPrompt(null)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -98,6 +147,8 @@ export default function App() {
         setApiError('The Flask API is unavailable. Start it with `python api/index.py` from the project folder.')
         setSignal(offline.signal)
         setComparison(offline.comparison)
+      } finally {
+        if (!cancelled) setBooting(false)
       }
     })()
     return () => { cancelled = true }
@@ -226,7 +277,9 @@ export default function App() {
   }
 
   return (
-    <div className="shell">
+    <>
+    {booting && <LoadingScreen />}
+    <div className="shell" aria-hidden={booting || undefined} inert={booting || undefined}>
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">
@@ -246,8 +299,10 @@ export default function App() {
           </span>
           <span className="pill">{meta.fs ?? 360} Hz · {meta.units ?? 'ADC counts'}</span>
           <span className="pill"><strong>{params.keep}%</strong>&nbsp;kept</span>
+          <button className="install-button" type="button" onClick={installApp} disabled={installed} aria-label={installed ? 'App installed' : 'Install ECG Wavelet Studio'}>{installed ? 'Installed' : 'Install app'}</button>
         </div>
       </header>
+      {installHelp && <div className="install-help" role="status"><span>Install this lab from your browser menu: choose <strong>Install app</strong> on desktop/Android, or <strong>Add to Home Screen</strong> from the Share menu on iPhone and iPad.</span><button type="button" onClick={() => setInstallHelp(false)} aria-label="Close installation instructions">×</button></div>}
 
       <nav className="page-nav" aria-label="Main navigation">
         {PAGES.map(([key, label]) => <a key={key} href={`#/${key}`} aria-current={page === key ? 'page' : undefined}>{label}</a>)}
@@ -516,5 +571,6 @@ export default function App() {
         Vite + React frontend · Python Flask API with PyWavelets · deployable on Vercel · data from PhysioNet MIT-BIH
       </div>
     </div>
+    </>
   )
 }

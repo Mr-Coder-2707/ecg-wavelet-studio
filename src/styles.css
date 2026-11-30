@@ -238,3 +238,73 @@ input[type='range']::-moz-range-thumb { width: 13px; height: 13px; border-radius
 .code span { color: #e7e7ee; }
 
 .axis-caption { display: flex; justify-content: space-between; color: #b9b9c1; font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; margin-top: 2px; }
+
+/* Device-safe layout, install controls, and first-load experience. */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
+body { min-width: 280px; overflow-x: clip; }
+#root { min-height: 100vh; min-height: 100dvh; }
+.shell { width: min(100%, 1440px); padding-left: clamp(12px, 2.5vw, 36px); padding-right: clamp(12px, 2.5vw, 36px); }
+.bento > *, .page-stack > *, .page-columns > *, .doc-grid > *, .library-grid > *, .card, .float-card { min-width: 0; }
+.page-nav { overscroll-behavior-inline: contain; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.page-nav a { min-height: 40px; display: inline-flex; align-items: center; }
+.topbar-right { min-width: 0; }
+.install-button { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--black); color: #fff; font: 600 12px var(--sans); white-space: nowrap; cursor: pointer; }
+.install-button:hover:not(:disabled) { background: #24242b; }
+.install-button:disabled { background: var(--good-bg); color: var(--good); cursor: default; }
+.install-help { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: -8px 0 18px; padding: 12px 16px; border-radius: 14px; background: var(--card-soft); color: #6f6f78; font-size: 12px; }
+.install-help strong { color: var(--ink); }
+.install-help button { flex: 0 0 44px; min-height: 44px; border: 0; border-radius: 50%; background: #fff; color: var(--ink); font-size: 22px; cursor: pointer; }
+.startup-screen { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); background: #fff; text-align: center; }
+.startup-content { width: min(100%, 360px); display: flex; flex-direction: column; align-items: center; }
+.startup-mark { width: 64px; height: 64px; border-radius: 20px; margin-bottom: 24px; box-shadow: 0 16px 38px -20px rgba(12, 12, 16, .55); }
+.startup-mark svg { width: 34px; height: 34px; color: var(--lime); }
+.startup-kicker { margin: 0 0 8px; color: #777780; font-size: 10px; font-weight: 600; letter-spacing: .16em; }
+.startup-content h1 { margin: 0; font-size: clamp(23px, 6vw, 30px); line-height: 1.15; letter-spacing: -.04em; }
+.startup-message { margin: 10px 0 24px; color: var(--body); font-size: 13px; }
+.startup-progress { width: min(100%, 220px); height: 4px; overflow: hidden; border-radius: 999px; background: #eeeef1; }
+.startup-progress span { display: block; width: 38%; height: 100%; border-radius: inherit; background: var(--lime); animation: startup-progress 1.35s ease-in-out infinite alternate; }
+@keyframes startup-progress { from { transform: translateX(-8%); } to { transform: translateX(176%); } }
+
+@media (max-width: 900px) {
+  .page-columns, .doc-grid { grid-template-columns: minmax(0, 1fr); }
+  .page-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .topbar { align-items: flex-start; }
+  .topbar-right { justify-content: flex-start; }
+}
+
+@media (max-width: 720px) {
+  .shell { padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(36px, env(safe-area-inset-bottom)); }
+  .topbar { gap: 12px; margin-bottom: 16px; }
+  .topbar-right { width: 100%; gap: 7px; }
+  .pill { padding: 6px 9px; font-size: 10.5px; }
+  .install-button { margin-left: auto; min-height: 42px; }
+  .page-nav { margin-bottom: 14px; padding-bottom: 10px; }
+  .page-nav a { min-height: 44px; padding: 8px 11px; font-size: 12px; }
+  .page-heading h1 { font-size: clamp(22px, 6vw, 28px); line-height: 1.15; overflow-wrap: anywhere; }
+  .page-metrics strong { font-size: clamp(14px, 4vw, 18px); overflow-wrap: anywhere; }
+  .fc-head { flex-wrap: wrap; align-items: flex-start; }
+  .fc-label, .hint { overflow-wrap: anywhere; }
+  .toolbar { row-gap: 8px; }
+  .toggle, .chip, .pill-btn { min-height: 40px; }
+  .import-options { grid-template-columns: minmax(0, 1fr); }
+  .drop-zone { min-height: 150px; justify-content: center; padding: 20px 14px; }
+  .data-table { min-width: 460px; }
+  .table-scroll { overscroll-behavior-inline: contain; }
+}
+
+@media (max-width: 380px) {
+  .brand { gap: 9px; }
+  .brand-title { font-size: 14px; }
+  .brand-sub { max-width: 210px; overflow-wrap: anywhere; font-size: 10px; }
+  .topbar-right { gap: 6px; }
+  .pill { white-space: normal; }
+  .page-metrics { grid-template-columns: minmax(0, 1fr); }
+  .hero-stats { gap: 12px; }
+  .card { padding: 15px; }
+  .float-card { padding: 13px; }
+  .install-help { align-items: flex-start; padding: 11px; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
